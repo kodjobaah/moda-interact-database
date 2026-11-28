@@ -460,6 +460,7 @@ model RecoveryOutreachAttempt {
 
   @@unique([checkoutRecoveryId, sequence])
   @@index([checkoutRecoveryId, status, sequence])
+  @@index([recipient])
   @@index([status, followUpDueAt])
   @@schema("commerce")
 }
