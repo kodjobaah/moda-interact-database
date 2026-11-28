@@ -496,6 +496,7 @@ model RecoveryOutreachRetryIntent {
   updatedAt DateTime @updatedAt @db.Timestamptz(3)
 
   repairResolution RecoveryOutreachRetryRepairResolution?
+  automaticRepairEvidence RecoveryOutreachRetryAutomaticRepairEvidence[]
 
   @@index([policy, cancelledAt, notBeforeAt])
   @@schema("commerce")
@@ -511,9 +512,29 @@ model RecoveryOutreachRetryRepairResolution {
   actor PlatformAdmin @relation(fields: [actorPlatformAdminId], references: [id], onDelete: Restrict, map: "RecoveryRetryRepairResolution_actor_fkey")
   evidenceReference String @db.VarChar(256)
   reason String @db.VarChar(1000)
+  disposition String @default("REPAIR_VERIFIED") @db.VarChar(32)
   resolvedAt DateTime @db.Timestamptz(3)
 
   @@index([actorPlatformAdminId, resolvedAt], map: "RecoveryRetryRepairResolution_actor_resolved_idx")
+  @@schema("commerce")
+}
+
+// Append-only, sender-scoped evidence of a later successful delivery after a
+// verified configuration change. No synthetic administrator or credential data.
+model RecoveryOutreachRetryAutomaticRepairEvidence {
+  id String @id @default(cuid())
+  intentId String
+  intent RecoveryOutreachRetryIntent @relation(fields: [intentId], references: [id], onDelete: Cascade, map: "RecoveryRetryAutoRepair_intent_fkey")
+  providerFailureCode String @db.VarChar(64)
+  configurationId String
+  configurationVersion Int
+  configurationUpdatedAt DateTime
+  evidenceMessageId String
+  evidenceReceiptId String
+  resolvedAt DateTime @db.Timestamptz(3)
+
+  @@unique([intentId, configurationId, configurationVersion, evidenceReceiptId], map: "RecoveryRetryAutoRepair_evidence_key")
+  @@index([intentId, resolvedAt, id], map: "RecoveryRetryAutoRepair_latest_idx")
   @@schema("commerce")
 }
 
@@ -894,6 +915,7 @@ model ConversationMessage {
   @@index([conversationId, createdAt])
   @@index([conversationId, createdAt, id])
   @@index([inReplyToProviderId])
+  @@index([dispatchProviderAccountId, dispatchProviderPhoneNumberId, providerDispatchAdmittedAt], map: "ConversationMessage_sender_admitted_idx")
   @@schema("whatsapp")
 }
 
