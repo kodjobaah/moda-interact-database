@@ -495,7 +495,25 @@ model RecoveryOutreachRetryIntent {
   createdAt DateTime @default(now()) @db.Timestamptz(3)
   updatedAt DateTime @updatedAt @db.Timestamptz(3)
 
+  repairResolution RecoveryOutreachRetryRepairResolution?
+
   @@index([policy, cancelledAt, notBeforeAt])
+  @@schema("commerce")
+}
+
+// One append-only repair attestation for the exact failed outreach. This is
+// not a send permit; the retry worker must revalidate all existing gates.
+model RecoveryOutreachRetryRepairResolution {
+  intentId String @id
+  intent RecoveryOutreachRetryIntent @relation(fields: [intentId], references: [id], onDelete: Cascade, map: "RecoveryRetryRepairResolution_intent_fkey")
+  providerFailureCode String @db.VarChar(64)
+  actorPlatformAdminId String
+  actor PlatformAdmin @relation(fields: [actorPlatformAdminId], references: [id], onDelete: Restrict, map: "RecoveryRetryRepairResolution_actor_fkey")
+  evidenceReference String @db.VarChar(256)
+  reason String @db.VarChar(1000)
+  resolvedAt DateTime @db.Timestamptz(3)
+
+  @@index([actorPlatformAdminId, resolvedAt], map: "RecoveryRetryRepairResolution_actor_resolved_idx")
   @@schema("commerce")
 }
 
@@ -3143,6 +3161,7 @@ model PlatformConfigurationAudit {
 }
 
 model PlatformAdmin {
+  recoveryRetryRepairResolutions RecoveryOutreachRetryRepairResolution[]
   createdWhatsAppTemplateDefinitions            WhatsAppTemplateDefinition[]            @relation("WhatsAppTemplateDefinitionCreator")
   reviewedWhatsAppTemplateLocales               WhatsAppTemplateLocale[]                @relation("WhatsAppTemplateLocaleReviewer")
   requestedWhatsAppTemplateTranslationRuns      WhatsAppTemplateTranslationRun[]        @relation("WhatsAppTemplateTranslationRunRequester")
