@@ -2074,6 +2074,7 @@ model UsageReservation {
   status        UsageReservationStatus         @default(RESERVED)
   releaseReason UsageReservationReleaseReason?
   expiresAt     DateTime?
+  marketingDeferredAt DateTime? @db.Timestamptz(3)
 
   committedUsageEventId String?     @unique
   committedUsageEvent   UsageEvent? @relation("CommittedReservation", fields: [committedUsageEventId], references: [id], onDelete: SetNull)
