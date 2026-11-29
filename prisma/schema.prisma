@@ -2052,6 +2052,7 @@ model ConversationAllowanceBlock {
 }
 
 model UsageReservation {
+  fundingReplacements DeferredRecoveryFundingReplacement[]
   conversationAllowanceBlocks ConversationAllowanceBlock[]
   deliveryRetryIntent RecoveryOutreachRetryIntent?
   id String @id @default(cuid())
@@ -2095,6 +2096,29 @@ model UsageReservation {
   @@index([purchasedCreditPurchaseId, status])
   @@index([promotionalCreditGrantId, status])
   @@index([billingPeriodEntitlementCounterId])
+  @@schema("billing")
+}
+
+// Append-only evidence of a pre-provider funding replacement. The canonical
+// UsageReservation ID remains the attempt/allowance funding identity.
+model DeferredRecoveryFundingReplacement {
+  id                       String @id @default(cuid())
+  reservationId            String
+  shopId                   String
+  reservation              UsageReservation @relation(fields: [reservationId, shopId], references: [id, shopId], onDelete: Cascade, onUpdate: NoAction)
+  outreachAttemptId        String
+  outboundMessageId        String?
+  previousSourceKey        String
+  replacementSourceKey     String
+  previousOwnership        Json @db.JsonB
+  replacementOwnership     Json @db.JsonB
+  previousUsageBillingPeriodId String?
+  replacementUsageBillingPeriodId String?
+  deferredAt               DateTime @db.Timestamptz(3)
+  replacedAt               DateTime @db.Timestamptz(3)
+
+  @@index([reservationId, replacedAt])
+  @@index([shopId, previousSourceKey])
   @@schema("billing")
 }
 
