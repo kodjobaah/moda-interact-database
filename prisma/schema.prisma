@@ -2035,6 +2035,7 @@ model ConversationAllowanceBlock {
   repairLeaseToken        String?
   repairLeaseUntil        DateTime? @db.Timestamptz(3)
   repairDeadlineAt        DateTime? @db.Timestamptz(3)
+  resumedFundingRepairDeadlineAt DateTime? @db.Timestamptz(3)
   createdAt               DateTime @default(now()) @db.Timestamptz(3)
   updatedAt               DateTime @default(now()) @updatedAt @db.Timestamptz(3)
 
