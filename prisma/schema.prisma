@@ -499,9 +499,6 @@ model RecoveryOutreachRetryIntent {
   repairResolution        RecoveryOutreachRetryRepairResolution?
   automaticRepairEvidence RecoveryOutreachRetryAutomaticRepairEvidence[]
 
-  repairResolution RecoveryOutreachRetryRepairResolution?
-  automaticRepairEvidence RecoveryOutreachRetryAutomaticRepairEvidence[]
-
   @@index([policy, cancelledAt, notBeforeAt])
   @@schema("commerce")
 }
