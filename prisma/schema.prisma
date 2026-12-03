@@ -499,6 +499,9 @@ model RecoveryOutreachRetryIntent {
   repairResolution        RecoveryOutreachRetryRepairResolution?
   automaticRepairEvidence RecoveryOutreachRetryAutomaticRepairEvidence[]
 
+  repairResolution RecoveryOutreachRetryRepairResolution?
+  automaticRepairEvidence RecoveryOutreachRetryAutomaticRepairEvidence[]
+
   @@index([policy, cancelledAt, notBeforeAt])
   @@schema("commerce")
 }
@@ -921,6 +924,7 @@ model ConversationMessage {
   @@index([conversationId, processableAt], map: "ConversationMessage_processable_idx")
   @@index([inReplyToProviderId])
   @@index([dispatchProviderAccountId, dispatchProviderPhoneNumberId, providerDispatchAdmittedAt], map: "ConversationMessage_sender_admitted_idx")
+<<<<<<< HEAD
   @@schema("whatsapp")
 }
 
@@ -937,6 +941,8 @@ model RecoveryRecipientMarketingClearance {
   evidenceDeliveredAt  DateTime            @db.Timestamptz(3)
   clearedAt            DateTime            @db.Timestamptz(3)
 
+=======
+>>>>>>> 8eede55bcae8ae8990f37e10e57e8989381708d3
   @@schema("whatsapp")
 }
 
