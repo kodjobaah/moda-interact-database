@@ -900,6 +900,8 @@ model ConversationMessage {
   outboundPresentation Json? @db.JsonB
 
   createdAt DateTime @default(now())
+  // Internal admission clock; null until this inbound message is processable.
+  processableAt DateTime?
 
   recoveryOutreachAttempt       RecoveryOutreachAttempt?
   deliveryRetryIntent           RecoveryOutreachRetryIntent?
@@ -916,6 +918,7 @@ model ConversationMessage {
 
   @@index([conversationId, createdAt])
   @@index([conversationId, createdAt, id])
+  @@index([conversationId, processableAt], map: "ConversationMessage_processable_idx")
   @@index([inReplyToProviderId])
   @@index([dispatchProviderAccountId, dispatchProviderPhoneNumberId, providerDispatchAdmittedAt], map: "ConversationMessage_sender_admitted_idx")
   @@schema("whatsapp")
