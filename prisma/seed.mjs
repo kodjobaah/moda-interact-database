@@ -114,7 +114,7 @@ const MCP_POLICY_DEFAULTS = {
 
 async function main() {
   const features = [
-    { key: "checkout_recovery", displayName: "Checkout Recovery", activationMode: "ALWAYS_ENABLED", systemRequired: true, active: true },
+    { key: "checkout_recovery", displayName: "Checkout Recovery", activationMode: "MERCHANT_OPT_IN", systemRequired: false, active: true },
     { key: "ai_conversations", displayName: "AI Conversations", activationMode: "ALWAYS_ENABLED", systemRequired: true, active: true },
     { key: "product_search", displayName: "Product Search", activationMode: "ALWAYS_ENABLED", systemRequired: true, active: true },
   ];

@@ -480,23 +480,23 @@ enum RecoveryOutreachRetryPolicy {
 model RecoveryOutreachRetryIntent {
   id String @id @default(cuid())
 
-  failedAttemptId String @unique
-  failedAttempt   RecoveryOutreachAttempt @relation(fields: [failedAttemptId], references: [id], onDelete: Cascade)
-  failedMessageId String @unique
-  failedMessage   ConversationMessage @relation(fields: [failedMessageId], references: [id], onDelete: Cascade)
-  fundingReservationId String @unique
-  fundingReservation   UsageReservation @relation(fields: [fundingReservationId], references: [id], onDelete: Cascade)
+  failedAttemptId      String                  @unique
+  failedAttempt        RecoveryOutreachAttempt @relation(fields: [failedAttemptId], references: [id], onDelete: Cascade)
+  failedMessageId      String                  @unique
+  failedMessage        ConversationMessage     @relation(fields: [failedMessageId], references: [id], onDelete: Cascade)
+  fundingReservationId String                  @unique
+  fundingReservation   UsageReservation        @relation(fields: [fundingReservationId], references: [id], onDelete: Cascade)
 
-  providerFailureCode String? @db.VarChar(64)
-  policy RecoveryOutreachRetryPolicy
-  notBeforeAt DateTime? @db.Timestamptz(3)
-  expectedGeneration Int
+  providerFailureCode            String?                     @db.VarChar(64)
+  policy                         RecoveryOutreachRetryPolicy
+  notBeforeAt                    DateTime?                   @db.Timestamptz(3)
+  expectedGeneration             Int
   expectedLastExternalActivityAt DateTime
-  cancelledAt DateTime? @db.Timestamptz(3)
-  createdAt DateTime @default(now()) @db.Timestamptz(3)
-  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  cancelledAt                    DateTime?                   @db.Timestamptz(3)
+  createdAt                      DateTime                    @default(now()) @db.Timestamptz(3)
+  updatedAt                      DateTime                    @updatedAt @db.Timestamptz(3)
 
-  repairResolution RecoveryOutreachRetryRepairResolution?
+  repairResolution        RecoveryOutreachRetryRepairResolution?
   automaticRepairEvidence RecoveryOutreachRetryAutomaticRepairEvidence[]
 
   @@index([policy, cancelledAt, notBeforeAt])
@@ -506,15 +506,15 @@ model RecoveryOutreachRetryIntent {
 // One append-only repair attestation for the exact failed outreach. This is
 // not a send permit; the retry worker must revalidate all existing gates.
 model RecoveryOutreachRetryRepairResolution {
-  intentId String @id
-  intent RecoveryOutreachRetryIntent @relation(fields: [intentId], references: [id], onDelete: Cascade, map: "RecoveryRetryRepairResolution_intent_fkey")
-  providerFailureCode String @db.VarChar(64)
+  intentId             String                      @id
+  intent               RecoveryOutreachRetryIntent @relation(fields: [intentId], references: [id], onDelete: Cascade, map: "RecoveryRetryRepairResolution_intent_fkey")
+  providerFailureCode  String                      @db.VarChar(64)
   actorPlatformAdminId String
-  actor PlatformAdmin @relation(fields: [actorPlatformAdminId], references: [id], onDelete: Restrict, map: "RecoveryRetryRepairResolution_actor_fkey")
-  evidenceReference String @db.VarChar(256)
-  reason String @db.VarChar(1000)
-  disposition String @default("REPAIR_VERIFIED") @db.VarChar(32)
-  resolvedAt DateTime @db.Timestamptz(3)
+  actor                PlatformAdmin               @relation(fields: [actorPlatformAdminId], references: [id], onDelete: Restrict, map: "RecoveryRetryRepairResolution_actor_fkey")
+  evidenceReference    String                      @db.VarChar(256)
+  reason               String                      @db.VarChar(1000)
+  disposition          String                      @default("REPAIR_VERIFIED") @db.VarChar(32)
+  resolvedAt           DateTime                    @db.Timestamptz(3)
 
   @@index([actorPlatformAdminId, resolvedAt], map: "RecoveryRetryRepairResolution_actor_resolved_idx")
   @@schema("commerce")
@@ -523,16 +523,16 @@ model RecoveryOutreachRetryRepairResolution {
 // Append-only, sender-scoped evidence of a later successful delivery after a
 // verified configuration change. No synthetic administrator or credential data.
 model RecoveryOutreachRetryAutomaticRepairEvidence {
-  id String @id @default(cuid())
-  intentId String
-  intent RecoveryOutreachRetryIntent @relation(fields: [intentId], references: [id], onDelete: Cascade, map: "RecoveryRetryAutoRepair_intent_fkey")
-  providerFailureCode String @db.VarChar(64)
-  configurationId String
-  configurationVersion Int
+  id                     String                      @id @default(cuid())
+  intentId               String
+  intent                 RecoveryOutreachRetryIntent @relation(fields: [intentId], references: [id], onDelete: Cascade, map: "RecoveryRetryAutoRepair_intent_fkey")
+  providerFailureCode    String                      @db.VarChar(64)
+  configurationId        String
+  configurationVersion   Int
   configurationUpdatedAt DateTime
-  evidenceMessageId String
-  evidenceReceiptId String
-  resolvedAt DateTime @db.Timestamptz(3)
+  evidenceMessageId      String
+  evidenceReceiptId      String
+  resolvedAt             DateTime                    @db.Timestamptz(3)
 
   @@unique([intentId, configurationId, configurationVersion, evidenceReceiptId], map: "RecoveryRetryAutoRepair_evidence_key")
   @@index([intentId, resolvedAt, id], map: "RecoveryRetryAutoRepair_latest_idx")
@@ -577,107 +577,107 @@ enum ConversationOutcome {
 
 // Sender inventory and immutable recipient/shop generations (ARCH-076).
 model WhatsAppPoolSender {
-  providerPhoneNumberId String @id @db.VarChar(64)
-  providerAccountId String @db.VarChar(64)
-  priority Int @default(0)
-  allocationEnabled Boolean @default(false)
-  verifiedAt DateTime @db.Timestamptz(3)
-  createdAt DateTime @default(now()) @db.Timestamptz(3)
-  updatedAt DateTime @default(now()) @updatedAt @db.Timestamptz(3)
-  threads RecoverySenderThread[]
+  providerPhoneNumberId String                 @id @db.VarChar(64)
+  providerAccountId     String                 @db.VarChar(64)
+  priority              Int                    @default(0)
+  allocationEnabled     Boolean                @default(false)
+  verifiedAt            DateTime               @db.Timestamptz(3)
+  createdAt             DateTime               @default(now()) @db.Timestamptz(3)
+  updatedAt             DateTime               @default(now()) @updatedAt @db.Timestamptz(3)
+  threads               RecoverySenderThread[]
 
   @@unique([providerPhoneNumberId, providerAccountId])
   @@schema("whatsapp")
 }
 
 model RecoverySenderThread {
-  id String @id @default(cuid())
-  canonicalRecipient String @db.VarChar(15)
-  providerPhoneNumberId String @db.VarChar(64)
-  sender WhatsAppPoolSender @relation(fields: [providerPhoneNumberId], references: [providerPhoneNumberId], onDelete: Restrict, onUpdate: NoAction)
-  openedAt DateTime @default(now()) @db.Timestamptz(3)
-  closedAt DateTime? @db.Timestamptz(3)
-  routes RecoverySenderRoute[]
-  routingTurns RecoveryBasketRoutingTurn[]
+  id                    String                      @id @default(cuid())
+  canonicalRecipient    String                      @db.VarChar(15)
+  providerPhoneNumberId String                      @db.VarChar(64)
+  sender                WhatsAppPoolSender          @relation(fields: [providerPhoneNumberId], references: [providerPhoneNumberId], onDelete: Restrict, onUpdate: NoAction)
+  openedAt              DateTime                    @default(now()) @db.Timestamptz(3)
+  closedAt              DateTime?                   @db.Timestamptz(3)
+  routes                RecoverySenderRoute[]
+  routingTurns          RecoveryBasketRoutingTurn[]
 
   @@unique([id, canonicalRecipient, providerPhoneNumberId])
   @@schema("whatsapp")
 }
 
 model RecoverySenderRoute {
-  id String @id @default(cuid())
-  shopId String
-  shop Shop @relation(fields: [shopId], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  threadId String
-  canonicalRecipient String @db.VarChar(15)
-  providerPhoneNumberId String @db.VarChar(64)
-  thread RecoverySenderThread @relation(fields: [threadId, canonicalRecipient, providerPhoneNumberId], references: [id, canonicalRecipient, providerPhoneNumberId], onDelete: Cascade, onUpdate: NoAction)
-  openedAt DateTime @default(now()) @db.Timestamptz(3)
-  closedAt DateTime? @db.Timestamptz(3)
-  assignments RecoverySenderAssignment[]
+  id                    String                     @id @default(cuid())
+  shopId                String
+  shop                  Shop                       @relation(fields: [shopId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  threadId              String
+  canonicalRecipient    String                     @db.VarChar(15)
+  providerPhoneNumberId String                     @db.VarChar(64)
+  thread                RecoverySenderThread       @relation(fields: [threadId, canonicalRecipient, providerPhoneNumberId], references: [id, canonicalRecipient, providerPhoneNumberId], onDelete: Cascade, onUpdate: NoAction)
+  openedAt              DateTime                   @default(now()) @db.Timestamptz(3)
+  closedAt              DateTime?                  @db.Timestamptz(3)
+  assignments           RecoverySenderAssignment[]
 
   @@index([threadId, closedAt, shopId])
   @@schema("whatsapp")
 }
 
 model RecoverySenderAssignment {
-  conversationId String @id
-  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  routeId String
+  conversationId String              @id
+  conversation   Conversation        @relation(fields: [conversationId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  routeId        String
   // SQL migration makes this FK DEFERRABLE INITIALLY DEFERRED.
-  route RecoverySenderRoute @relation(fields: [routeId], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  assignedAt DateTime @default(now()) @db.Timestamptz(3)
-  releasedAt DateTime? @db.Timestamptz(3)
+  route          RecoverySenderRoute @relation(fields: [routeId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  assignedAt     DateTime            @default(now()) @db.Timestamptz(3)
+  releasedAt     DateTime?           @db.Timestamptz(3)
 
   @@index([routeId, releasedAt])
   @@schema("whatsapp")
 }
 
 model RecoveryBasketRoutingTurn {
-  inboundProviderMessageId String @id
-  threadId String
-  thread RecoverySenderThread @relation(fields: [threadId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  inboundProviderMessageId           String                      @id
+  threadId                           String
+  thread                             RecoverySenderThread        @relation(fields: [threadId], references: [id], onDelete: Cascade, onUpdate: NoAction)
   // Historical scope stamps survive shop deletion; guarded by SQL on binding.
-  routeId String?
-  promptScopeRouteId String?
-  occurredAt DateTime @db.Timestamptz(3)
-  createdAt DateTime @default(now()) @db.Timestamptz(3)
-  inputJson Json? @db.JsonB
-  candidatesJson Json? @db.JsonB
-  moderationJson Json? @db.JsonB
-  configurationSnapshot Json? @db.JsonB
-  routingDecision Json? @db.JsonB
-  parentProviderMessageId String?
-  parent RecoveryBasketRoutingTurn? @relation("RoutingTurnParent", fields: [parentProviderMessageId], references: [inboundProviderMessageId], onDelete: NoAction, onUpdate: NoAction)
-  children RecoveryBasketRoutingTurn[] @relation("RoutingTurnParent")
-  state String @default("RECEIVED") @db.VarChar(24)
+  routeId                            String?
+  promptScopeRouteId                 String?
+  occurredAt                         DateTime                    @db.Timestamptz(3)
+  createdAt                          DateTime                    @default(now()) @db.Timestamptz(3)
+  inputJson                          Json?                       @db.JsonB
+  candidatesJson                     Json?                       @db.JsonB
+  moderationJson                     Json?                       @db.JsonB
+  configurationSnapshot              Json?                       @db.JsonB
+  routingDecision                    Json?                       @db.JsonB
+  parentProviderMessageId            String?
+  parent                             RecoveryBasketRoutingTurn?  @relation("RoutingTurnParent", fields: [parentProviderMessageId], references: [inboundProviderMessageId], onDelete: NoAction, onUpdate: NoAction)
+  children                           RecoveryBasketRoutingTurn[] @relation("RoutingTurnParent")
+  state                              String                      @default("RECEIVED") @db.VarChar(24)
   resolutionInboundProviderMessageId String?
-  resolutionTurn RecoveryBasketRoutingTurn? @relation("RoutingTurnResolution", fields: [resolutionInboundProviderMessageId], references: [inboundProviderMessageId], onDelete: NoAction, onUpdate: NoAction, map: "RecoveryBasketRoutingTurn_resolution_fkey")
-  resolvedOriginals RecoveryBasketRoutingTurn[] @relation("RoutingTurnResolution")
-  selectedConversationId String?
-  selectedConversation Conversation? @relation(fields: [selectedConversationId], references: [id], onDelete: SetNull, onUpdate: NoAction)
-  promptText String?
-  promptAdmittedAt DateTime? @db.Timestamptz(3)
-  promptSentAt DateTime? @db.Timestamptz(3)
-  promptProviderMessageId String? @unique
-  expiresAt DateTime @db.Timestamptz(3)
-  resolvedAt DateTime? @db.Timestamptz(3)
-  workToken String?
-  workLeaseUntil DateTime? @db.Timestamptz(3)
-  nextRepairAt DateTime? @db.Timestamptz(3)
-  repairAttempt Int @default(0)
-  updatedAt DateTime @default(now()) @updatedAt @db.Timestamptz(3)
+  resolutionTurn                     RecoveryBasketRoutingTurn?  @relation("RoutingTurnResolution", fields: [resolutionInboundProviderMessageId], references: [inboundProviderMessageId], onDelete: NoAction, onUpdate: NoAction, map: "RecoveryBasketRoutingTurn_resolution_fkey")
+  resolvedOriginals                  RecoveryBasketRoutingTurn[] @relation("RoutingTurnResolution")
+  selectedConversationId             String?
+  selectedConversation               Conversation?               @relation(fields: [selectedConversationId], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  promptText                         String?
+  promptAdmittedAt                   DateTime?                   @db.Timestamptz(3)
+  promptSentAt                       DateTime?                   @db.Timestamptz(3)
+  promptProviderMessageId            String?                     @unique
+  expiresAt                          DateTime                    @db.Timestamptz(3)
+  resolvedAt                         DateTime?                   @db.Timestamptz(3)
+  workToken                          String?
+  workLeaseUntil                     DateTime?                   @db.Timestamptz(3)
+  nextRepairAt                       DateTime?                   @db.Timestamptz(3)
+  repairAttempt                      Int                         @default(0)
+  updatedAt                          DateTime                    @default(now()) @updatedAt @db.Timestamptz(3)
 
   @@index([threadId, state, occurredAt])
   @@schema("whatsapp")
 }
 
 model Conversation {
-  allowanceBlocks ConversationAllowanceBlock[]
-  senderAssignment RecoverySenderAssignment?
-  selectedRoutingTurns RecoveryBasketRoutingTurn[]
+  allowanceBlocks        ConversationAllowanceBlock[]
+  senderAssignment       RecoverySenderAssignment?
+  selectedRoutingTurns   RecoveryBasketRoutingTurn[]
   commerceProductContext CommerceConversationProductContext?
-  commerceGrant CommerceConversationGrant?
+  commerceGrant          CommerceConversationGrant?
 
   id String @id @default(cuid())
 
@@ -861,8 +861,8 @@ enum MessageTranscriptionStatus {
 
 model ConversationMessage {
   allowanceBlockId String?
-  allowanceBlock ConversationAllowanceBlock? @relation(fields: [allowanceBlockId, conversationId], references: [id, conversationId], onDelete: NoAction, onUpdate: NoAction)
-  id String @id @default(cuid())
+  allowanceBlock   ConversationAllowanceBlock? @relation(fields: [allowanceBlockId, conversationId], references: [id, conversationId], onDelete: NoAction, onUpdate: NoAction)
+  id               String                      @id @default(cuid())
 
   conversationId String
   conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
@@ -874,7 +874,7 @@ model ConversationMessage {
   providerDispatchControlRevision Int?
 
   // Exact root dispatch sender; null for legacy writers.
-  dispatchProviderAccountId String? @db.VarChar(64)
+  dispatchProviderAccountId     String? @db.VarChar(64)
   dispatchProviderPhoneNumberId String? @db.VarChar(64)
 
   // Meta context.id when this message is a reply
@@ -901,12 +901,12 @@ model ConversationMessage {
 
   createdAt DateTime @default(now())
 
-  recoveryOutreachAttempt RecoveryOutreachAttempt?
-  deliveryRetryIntent     RecoveryOutreachRetryIntent?
+  recoveryOutreachAttempt       RecoveryOutreachAttempt?
+  deliveryRetryIntent           RecoveryOutreachRetryIntent?
   marketingRestrictionClearance RecoveryRecipientMarketingClearance?
-  merchantSendCommand     MerchantConversationSendCommand?
-  moderationAssessments   ConversationModerationAssessment[]
-  deliveryParts           ConversationDeliveryPart[]
+  merchantSendCommand           MerchantConversationSendCommand?
+  moderationAssessments         ConversationModerationAssessment[]
+  deliveryParts                 ConversationDeliveryPart[]
 
   sentAt              DateTime?
   deliveredAt         DateTime?
@@ -925,14 +925,14 @@ model ConversationMessage {
 // retained as audit facts, not live cross-merchant foreign keys. No recipient
 // phone, message content, credentials or billing adjustments are duplicated.
 model RecoveryRecipientMarketingClearance {
-  failedMessageId       String @id
-  failedMessage         ConversationMessage @relation(fields: [failedMessageId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "RecoveryRecipientMarketingClearance_failed_fkey")
-  failedAt              DateTime @db.Timestamptz(3)
-  evidenceMessageId     String
-  evidenceUsageEventId  String
-  evidenceAdmittedAt    DateTime @db.Timestamptz(3)
-  evidenceDeliveredAt   DateTime @db.Timestamptz(3)
-  clearedAt             DateTime @db.Timestamptz(3)
+  failedMessageId      String              @id
+  failedMessage        ConversationMessage @relation(fields: [failedMessageId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "RecoveryRecipientMarketingClearance_failed_fkey")
+  failedAt             DateTime            @db.Timestamptz(3)
+  evidenceMessageId    String
+  evidenceUsageEventId String
+  evidenceAdmittedAt   DateTime            @db.Timestamptz(3)
+  evidenceDeliveredAt  DateTime            @db.Timestamptz(3)
+  clearedAt            DateTime            @db.Timestamptz(3)
 
   @@schema("whatsapp")
 }
@@ -972,31 +972,31 @@ enum ConversationDeliveryStatus {
 model ConversationDeliveryPart {
   id String @id @default(cuid())
 
-  messageId String
-  message ConversationMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
-  ordinal Int @db.SmallInt
-  role ConversationDeliveryPartRole
-  payload Json @db.JsonB
-  payloadDigest String @db.VarChar(64)
-  sourceIdentity Json @db.JsonB
-  deadlineAt DateTime @db.Timestamptz(3)
-  state ConversationDeliveryPartState @default(PREPARED)
+  messageId      String
+  message        ConversationMessage           @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  ordinal        Int                           @db.SmallInt
+  role           ConversationDeliveryPartRole
+  payload        Json                          @db.JsonB
+  payloadDigest  String                        @db.VarChar(64)
+  sourceIdentity Json                          @db.JsonB
+  deadlineAt     DateTime                      @db.Timestamptz(3)
+  state          ConversationDeliveryPartState @default(PREPARED)
 
-  providerAccountId String @db.VarChar(128)
-  providerPhoneNumberId String @db.VarChar(128)
-  providerDispatchKey String? @unique @db.VarChar(128)
+  providerAccountId          String    @db.VarChar(128)
+  providerPhoneNumberId      String    @db.VarChar(128)
+  providerDispatchKey        String?   @unique @db.VarChar(128)
   providerDispatchAdmittedAt DateTime? @db.Timestamptz(3)
-  providerMessageId String? @unique @db.VarChar(512)
-  acknowledgedAt DateTime? @db.Timestamptz(3)
-  deliveredAt DateTime? @db.Timestamptz(3)
-  readAt DateTime? @db.Timestamptz(3)
-  failedAt DateTime? @db.Timestamptz(3)
-  unknownAt DateTime? @db.Timestamptz(3)
-  cancelledAt DateTime? @db.Timestamptz(3)
-  failureCode String? @db.VarChar(64)
+  providerMessageId          String?   @unique @db.VarChar(512)
+  acknowledgedAt             DateTime? @db.Timestamptz(3)
+  deliveredAt                DateTime? @db.Timestamptz(3)
+  readAt                     DateTime? @db.Timestamptz(3)
+  failedAt                   DateTime? @db.Timestamptz(3)
+  unknownAt                  DateTime? @db.Timestamptz(3)
+  cancelledAt                DateTime? @db.Timestamptz(3)
+  failureCode                String?   @db.VarChar(64)
 
-  createdAt DateTime @default(now()) @db.Timestamptz(3)
-  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  createdAt      DateTime                            @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime                            @updatedAt @db.Timestamptz(3)
   statusReceipts ConversationDeliveryStatusReceipt[]
 
   @@unique([messageId, ordinal])
@@ -1007,16 +1007,16 @@ model ConversationDeliveryPart {
 // Normalized status facts only: never store raw webhook or customer payloads.
 // Unmatched receipts are retained for at most seven days by the owning worker.
 model ConversationDeliveryStatusReceipt {
-  id String @id @default(cuid())
-  providerAccountId String @db.VarChar(128)
-  providerPhoneNumberId String @db.VarChar(128)
-  providerMessageId String @db.VarChar(512)
-  status ConversationDeliveryStatus
-  providerTimestamp DateTime @db.Timestamptz(3)
-  receivedAt DateTime @default(now()) @db.Timestamptz(3)
-  failureCode String? @db.VarChar(64)
-  partId String?
-  part ConversationDeliveryPart? @relation(fields: [partId], references: [id], onDelete: Cascade)
+  id                    String                     @id @default(cuid())
+  providerAccountId     String                     @db.VarChar(128)
+  providerPhoneNumberId String                     @db.VarChar(128)
+  providerMessageId     String                     @db.VarChar(512)
+  status                ConversationDeliveryStatus
+  providerTimestamp     DateTime                   @db.Timestamptz(3)
+  receivedAt            DateTime                   @default(now()) @db.Timestamptz(3)
+  failureCode           String?                    @db.VarChar(64)
+  partId                String?
+  part                  ConversationDeliveryPart?  @relation(fields: [partId], references: [id], onDelete: Cascade)
 
   @@unique([providerAccountId, providerPhoneNumberId, providerMessageId, status, providerTimestamp], map: "ConversationDeliveryStatusReceipt_sender_status_key")
   @@index([partId])
@@ -1180,12 +1180,12 @@ model Feature {
   billingPlans         BillingPlanFeature[]
   shopPreferences      ShopFeaturePreference[]
 
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt                   DateTime                    @default(now())
+  updatedAt                   DateTime                    @updatedAt
+  commercePurposeCapabilities CommercePurposeCapability[]
 
   @@index([active, displayName])
   @@schema("billing")
-  commercePurposeCapabilities CommercePurposeCapability[]
 }
 
 enum SubscriptionProjectionStatus {
@@ -1841,7 +1841,7 @@ model Subscription {
   plan   BillingPlan? @relation(fields: [planId], references: [id], onDelete: SetNull)
 
   observedShopifyPlanHandle        String?
-  unmappedShopifyUsageEventHandles String[] @default([])
+  unmappedShopifyUsageEventHandles String[]                     @default([])
   status                           SubscriptionProjectionStatus
 
   billingPeriodId String?
@@ -2038,30 +2038,30 @@ model RecoveryCreditPurchase {
 // Funding boundaries within one checkout Conversation. Reservation and delivery
 // records remain authoritative for financial and provider outcomes.
 model ConversationAllowanceBlock {
-  id                      String @id @default(cuid())
-  shopId                  String
-  conversationId          String
-  ordinal                 Int
-  fundingKind             String @db.VarChar(16)
-  state                   String @db.VarChar(16)
-  predecessorId           String?
-  creditReservationId     String? @unique
-  hardMessageLimit        Int
-  terminalReservedSlots   Int
-  repairAt                DateTime? @db.Timestamptz(3)
-  repairLeaseToken        String?
-  repairLeaseUntil        DateTime? @db.Timestamptz(3)
-  repairDeadlineAt        DateTime? @db.Timestamptz(3)
+  id                             String    @id @default(cuid())
+  shopId                         String
+  conversationId                 String
+  ordinal                        Int
+  fundingKind                    String    @db.VarChar(16)
+  state                          String    @db.VarChar(16)
+  predecessorId                  String?
+  creditReservationId            String?   @unique
+  hardMessageLimit               Int
+  terminalReservedSlots          Int
+  repairAt                       DateTime? @db.Timestamptz(3)
+  repairLeaseToken               String?
+  repairLeaseUntil               DateTime? @db.Timestamptz(3)
+  repairDeadlineAt               DateTime? @db.Timestamptz(3)
   resumedFundingRepairDeadlineAt DateTime? @db.Timestamptz(3)
-  createdAt               DateTime @default(now()) @db.Timestamptz(3)
-  updatedAt               DateTime @default(now()) @updatedAt @db.Timestamptz(3)
+  createdAt                      DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt                      DateTime  @default(now()) @updatedAt @db.Timestamptz(3)
 
-  shop                    Shop @relation(fields: [shopId], references: [id], onDelete: Cascade)
-  conversation            Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
-  reservation             UsageReservation? @relation(fields: [creditReservationId, shopId], references: [id, shopId], onDelete: NoAction, onUpdate: NoAction)
-  predecessor             ConversationAllowanceBlock? @relation("AllowanceSuccessors", fields: [predecessorId, conversationId], references: [id, conversationId], onDelete: NoAction, onUpdate: NoAction)
-  successors              ConversationAllowanceBlock[] @relation("AllowanceSuccessors")
-  messages                ConversationMessage[]
+  shop         Shop                         @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  conversation Conversation                 @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  reservation  UsageReservation?            @relation(fields: [creditReservationId, shopId], references: [id, shopId], onDelete: NoAction, onUpdate: NoAction)
+  predecessor  ConversationAllowanceBlock?  @relation("AllowanceSuccessors", fields: [predecessorId, conversationId], references: [id, conversationId], onDelete: NoAction, onUpdate: NoAction)
+  successors   ConversationAllowanceBlock[] @relation("AllowanceSuccessors")
+  messages     ConversationMessage[]
 
   @@unique([conversationId, ordinal])
   @@unique([id, conversationId])
@@ -2069,10 +2069,10 @@ model ConversationAllowanceBlock {
 }
 
 model UsageReservation {
-  fundingReplacements DeferredRecoveryFundingReplacement[]
+  fundingReplacements         DeferredRecoveryFundingReplacement[]
   conversationAllowanceBlocks ConversationAllowanceBlock[]
-  deliveryRetryIntent RecoveryOutreachRetryIntent?
-  id String @id @default(cuid())
+  deliveryRetryIntent         RecoveryOutreachRetryIntent?
+  id                          String                               @id @default(cuid())
 
   shopId    String
   shop      Shop                    @relation(fields: [shopId], references: [id], onDelete: Cascade)
@@ -2088,12 +2088,12 @@ model UsageReservation {
   promotionalCreditGrantId String?
   promotionalCreditGrant   PromotionalCreditGrant? @relation(fields: [promotionalCreditGrantId, shopId], references: [id, shopId], onDelete: Restrict)
 
-  sourceKey     String                         @unique
-  quantity      Int
-  status        UsageReservationStatus         @default(RESERVED)
-  releaseReason UsageReservationReleaseReason?
-  expiresAt     DateTime?
-  marketingDeferredAt DateTime? @db.Timestamptz(3)
+  sourceKey           String                         @unique
+  quantity            Int
+  status              UsageReservationStatus         @default(RESERVED)
+  releaseReason       UsageReservationReleaseReason?
+  expiresAt           DateTime?
+  marketingDeferredAt DateTime?                      @db.Timestamptz(3)
 
   committedUsageEventId String?     @unique
   committedUsageEvent   UsageEvent? @relation("CommittedReservation", fields: [committedUsageEventId], references: [id], onDelete: SetNull)
@@ -2119,20 +2119,20 @@ model UsageReservation {
 // Append-only evidence of a pre-provider funding replacement. The canonical
 // UsageReservation ID remains the attempt/allowance funding identity.
 model DeferredRecoveryFundingReplacement {
-  id                       String @id @default(cuid())
-  reservationId            String
-  shopId                   String
-  reservation              UsageReservation @relation(fields: [reservationId, shopId], references: [id, shopId], onDelete: Cascade, onUpdate: NoAction)
-  outreachAttemptId        String
-  outboundMessageId        String?
-  previousSourceKey        String
-  replacementSourceKey     String
-  previousOwnership        Json @db.JsonB
-  replacementOwnership     Json @db.JsonB
-  previousUsageBillingPeriodId String?
+  id                              String           @id @default(cuid())
+  reservationId                   String
+  shopId                          String
+  reservation                     UsageReservation @relation(fields: [reservationId, shopId], references: [id, shopId], onDelete: Cascade, onUpdate: NoAction)
+  outreachAttemptId               String
+  outboundMessageId               String?
+  previousSourceKey               String
+  replacementSourceKey            String
+  previousOwnership               Json             @db.JsonB
+  replacementOwnership            Json             @db.JsonB
+  previousUsageBillingPeriodId    String?
   replacementUsageBillingPeriodId String?
-  deferredAt               DateTime @db.Timestamptz(3)
-  replacedAt               DateTime @db.Timestamptz(3)
+  deferredAt                      DateTime         @db.Timestamptz(3)
+  replacedAt                      DateTime         @db.Timestamptz(3)
 
   @@index([reservationId, replacedAt])
   @@index([shopId, previousSourceKey])
@@ -2428,9 +2428,9 @@ enum WhatsAppConsentEvidenceDecision {
 }
 
 model Shop {
-  conversationAllowanceBlocks ConversationAllowanceBlock[]
-  recoverySenderRoutes RecoverySenderRoute[]
-  commerceProductContexts CommerceConversationProductContext[]
+  conversationAllowanceBlocks     ConversationAllowanceBlock[]
+  recoverySenderRoutes            RecoverySenderRoute[]
+  commerceProductContexts         CommerceConversationProductContext[]
   commerceConversationGrants      CommerceConversationGrant[]
   externalCredentials             CommerceExternalCredential[]
   externalConnectionAudits        CommerceExternalConnectionAudit[]
@@ -2833,13 +2833,13 @@ model WhatsAppTemplateDefinition {
   createdAt              DateTime  @default(now()) @db.Timestamptz(3)
   updatedAt              DateTime  @default(now()) @updatedAt @db.Timestamptz(3)
 
-  createdByAdmin  PlatformAdmin                           @relation("WhatsAppTemplateDefinitionCreator", fields: [createdByAdminId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  clonedFrom      WhatsAppTemplateDefinition?             @relation("WhatsAppTemplateDefinitionClone", fields: [clonedFromDefinitionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  clones          WhatsAppTemplateDefinition[]            @relation("WhatsAppTemplateDefinitionClone")
-  locales         WhatsAppTemplateLocale[]
-  translationRuns WhatsAppTemplateTranslationRun[]
-  publications    WhatsAppTemplatePublicationOperation[]
-  activeWrappers  WhatsAppConversationWrapperActiveSlot[]
+  createdByAdmin   PlatformAdmin                           @relation("WhatsAppTemplateDefinitionCreator", fields: [createdByAdminId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  clonedFrom       WhatsAppTemplateDefinition?             @relation("WhatsAppTemplateDefinitionClone", fields: [clonedFromDefinitionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  clones           WhatsAppTemplateDefinition[]            @relation("WhatsAppTemplateDefinitionClone")
+  locales          WhatsAppTemplateLocale[]
+  translationRuns  WhatsAppTemplateTranslationRun[]
+  publications     WhatsAppTemplatePublicationOperation[]
+  activeWrappers   WhatsAppConversationWrapperActiveSlot[]
   recoveryDefaults WhatsAppRecoveryTemplateDefault[]
 
   @@index([kind, purpose, createdAt])
@@ -3227,13 +3227,13 @@ model PlatformConfigurationAudit {
 }
 
 model PlatformAdmin {
-  recoveryRetryRepairResolutions RecoveryOutreachRetryRepairResolution[]
+  recoveryRetryRepairResolutions                RecoveryOutreachRetryRepairResolution[]
   createdWhatsAppTemplateDefinitions            WhatsAppTemplateDefinition[]            @relation("WhatsAppTemplateDefinitionCreator")
   reviewedWhatsAppTemplateLocales               WhatsAppTemplateLocale[]                @relation("WhatsAppTemplateLocaleReviewer")
   requestedWhatsAppTemplateTranslationRuns      WhatsAppTemplateTranslationRun[]        @relation("WhatsAppTemplateTranslationRunRequester")
   requestedWhatsAppTemplatePublications         WhatsAppTemplatePublicationOperation[]  @relation("WhatsAppTemplatePublicationRequester")
   updatedWhatsAppConversationWrapperSlots       WhatsAppConversationWrapperActiveSlot[] @relation("WhatsAppConversationWrapperSlotUpdater")
-  updatedWhatsAppRecoveryTemplateDefaults        WhatsAppRecoveryTemplateDefault[]      @relation("WhatsAppRecoveryTemplateDefaultUpdater")
+  updatedWhatsAppRecoveryTemplateDefaults       WhatsAppRecoveryTemplateDefault[]       @relation("WhatsAppRecoveryTemplateDefaultUpdater")
   createdCommerceToolRevisions                  CommerceToolRevision[]                  @relation("CommerceToolRevisionCreator")
   publishedCommerceToolRevisions                CommerceToolRevision[]                  @relation("CommerceToolRevisionPublisher")
   commerceReleases                              CommerceRelease[]
@@ -3678,10 +3678,10 @@ model BackgroundRuntimeConfig {
   recoveryResumeBatchSize       Int @default(25)
   checkoutRecoveryLifetimeDays  Int @default(21)
 
-  recoveryDeliveryTemporaryRetryDelayMinutes       Int @default(5)
-  recoveryDeliveryRateLimitRetryDelayMinutes       Int @default(15)
-  recoveryDeliveryMarketingRetryDelayMinutes       Int @default(1440)
-  recoveryDeliveryMaxRetries                       Int @default(3)
+  recoveryDeliveryTemporaryRetryDelayMinutes Int @default(5)
+  recoveryDeliveryRateLimitRetryDelayMinutes Int @default(15)
+  recoveryDeliveryMarketingRetryDelayMinutes Int @default(1440)
+  recoveryDeliveryMaxRetries                 Int @default(3)
 
   translationReconciliationIntervalSeconds Int @default(300)
   translationBatchMaxRequests              Int @default(100)
@@ -3774,27 +3774,27 @@ model BackgroundRuntimeLease {
 
 // ARCH-020: SQL migration supplies JSON, publication and ownership guards.
 model CommerceCapability {
-  id             String                      @id @default(cuid()) @db.Text
-  key            String                      @unique @db.VarChar(128)
-  displayName    String                      @db.VarChar(255)
-  description    String?                     @db.Text
-  featureId      String                      @db.Text
-  toolId         String                      @db.Text
+  id                 String                      @id @default(cuid()) @db.Text
+  key                String                      @unique @db.VarChar(128)
+  displayName        String                      @db.VarChar(255)
+  description        String?                     @db.Text
+  featureId          String                      @db.Text
+  toolId             String                      @db.Text
   /// Null means this capability is generic and may be used by any shop platform.
-  shopPlatform   ShopPlatform?
-  enabled        Boolean                     @default(true)
-  createdAt      DateTime                    @default(now()) @db.Timestamptz(3)
-  updatedAt      DateTime                    @default(now()) @updatedAt @db.Timestamptz(3)
-  feature        Feature                     @relation(fields: [featureId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  tool           CommerceTool                @relation(fields: [toolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  releaseMembers CommerceReleaseCapability[]
-  auditEvents    CommerceAuditEvent[]
+  shopPlatform       ShopPlatform?
+  enabled            Boolean                     @default(true)
+  createdAt          DateTime                    @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime                    @default(now()) @updatedAt @db.Timestamptz(3)
+  feature            Feature                     @relation(fields: [featureId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  tool               CommerceTool                @relation(fields: [toolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  releaseMembers     CommerceReleaseCapability[]
+  auditEvents        CommerceAuditEvent[]
+  purposeMemberships CommercePurposeCapability[]
 
   @@unique([id, featureId, toolId])
   @@index([featureId])
   @@index([toolId])
   @@schema("commerce")
-  purposeMemberships CommercePurposeCapability[]
 }
 
 model CommerceFeatureConfiguration {
@@ -3830,38 +3830,38 @@ model CommerceRelease {
 }
 
 model CommerceReleaseCapability {
-  releaseId       String                 @db.Text
-  capabilityId    String                 @db.Text
-  featureId       String                 @db.Text
-  toolId          String                 @db.Text
-  toolRevisionId  String                 @db.Text
-  position        Int
-  release         CommerceRelease        @relation(fields: [releaseId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  capability      CommerceCapability     @relation(fields: [capabilityId, featureId, toolId], references: [id, featureId, toolId], onDelete: Restrict, onUpdate: Restrict)
-  featureSnapshot CommerceReleaseFeature @relation(fields: [releaseId, featureId], references: [releaseId, featureId], onDelete: Restrict, onUpdate: Restrict)
-  toolRevision    CommerceToolRevision   @relation(fields: [toolRevisionId, toolId], references: [id, toolId], onDelete: Restrict, onUpdate: Restrict)
+  releaseId          String                             @db.Text
+  capabilityId       String                             @db.Text
+  featureId          String                             @db.Text
+  toolId             String                             @db.Text
+  toolRevisionId     String                             @db.Text
+  position           Int
+  release            CommerceRelease                    @relation(fields: [releaseId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  capability         CommerceCapability                 @relation(fields: [capabilityId, featureId, toolId], references: [id, featureId, toolId], onDelete: Restrict, onUpdate: Restrict)
+  featureSnapshot    CommerceReleaseFeature             @relation(fields: [releaseId, featureId], references: [releaseId, featureId], onDelete: Restrict, onUpdate: Restrict)
+  toolRevision       CommerceToolRevision               @relation(fields: [toolRevisionId, toolId], references: [id, toolId], onDelete: Restrict, onUpdate: Restrict)
+  purposeMemberships CommerceReleasePurposeCapability[]
 
   @@id([releaseId, capabilityId])
   @@unique([releaseId, position])
   @@index([toolRevisionId, toolId])
   @@index([featureId, releaseId])
   @@schema("commerce")
-  purposeMemberships CommerceReleasePurposeCapability[]
 }
 
 model CommerceReleaseFeature {
-  releaseId       String                      @db.Text
-  featureId       String                      @db.Text
-  behaviourPrompt String                      @db.Text
-  createdAt       DateTime                    @default(now()) @db.Timestamptz(3)
-  release         CommerceRelease             @relation(fields: [releaseId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  feature         Feature                     @relation(fields: [featureId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  releaseId       String                             @db.Text
+  featureId       String                             @db.Text
+  behaviourPrompt String                             @db.Text
+  createdAt       DateTime                           @default(now()) @db.Timestamptz(3)
+  release         CommerceRelease                    @relation(fields: [releaseId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  feature         Feature                            @relation(fields: [featureId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   members         CommerceReleaseCapability[]
+  purposeMembers  CommerceReleasePurposeCapability[]
 
   @@id([releaseId, featureId])
   @@index([featureId, releaseId])
   @@schema("commerce")
-  purposeMembers CommerceReleasePurposeCapability[]
 }
 
 // ARCH-064: purpose selection references canonical capabilities; ownership stays unchanged.
@@ -4943,24 +4943,24 @@ enum CommerceAuditAction {
 }
 
 model ReferenceTaxonomyGeneration {
-  id                    String   @id(map: "ReferenceTaxonomyGeneration_pkey") @default(cuid()) @db.Text
+  id                    String              @id(map: "ReferenceTaxonomyGeneration_pkey") @default(cuid()) @db.Text
   environment           CommerceEnvironment
-  source                String   @db.VarChar(64)
-  taxonomyVersion       String   @db.VarChar(64)
-  languageTag           String   @db.VarChar(35)
-  sourceUrl             String   @db.Text
-  sourceSha256          String   @db.VarChar(64)
-  embeddingProvider     String   @db.VarChar(64)
-  embeddingModel        String   @db.VarChar(255)
+  source                String              @db.VarChar(64)
+  taxonomyVersion       String              @db.VarChar(64)
+  languageTag           String              @db.VarChar(35)
+  sourceUrl             String              @db.Text
+  sourceSha256          String              @db.VarChar(64)
+  embeddingProvider     String              @db.VarChar(64)
+  embeddingModel        String              @db.VarChar(255)
   embeddingDimensions   Int
-  embeddingIndexVersion String   @db.VarChar(64)
-  embeddingTextVersion  String   @db.VarChar(64)
-  importFingerprint     String   @db.VarChar(64)
+  embeddingIndexVersion String              @db.VarChar(64)
+  embeddingTextVersion  String              @db.VarChar(64)
+  importFingerprint     String              @db.VarChar(64)
   categoryCount         Int
-  isActive              Boolean  @default(false)
-  completedAt           DateTime @db.Timestamptz(3)
-  createdAt             DateTime @default(now()) @db.Timestamptz(3)
-  activatedAt           DateTime? @db.Timestamptz(3)
+  isActive              Boolean             @default(false)
+  completedAt           DateTime            @db.Timestamptz(3)
+  createdAt             DateTime            @default(now()) @db.Timestamptz(3)
+  activatedAt           DateTime?           @db.Timestamptz(3)
 
   categories ReferenceTaxonomyCategory[]
 
@@ -4981,8 +4981,8 @@ model ReferenceTaxonomyCategory {
   embeddingDimensions Int
 
   generation ReferenceTaxonomyGeneration @relation(fields: [generationId, embeddingDimensions], references: [id, embeddingDimensions], onDelete: Cascade, onUpdate: Restrict, map: "ReferenceTaxonomyCategory_generation_dimensions_fkey")
-  parent     ReferenceTaxonomyCategory?    @relation("ReferenceTaxonomyCategoryTree", fields: [generationId, parentId], references: [generationId, categoryId], onDelete: NoAction, onUpdate: Restrict, map: "ReferenceTaxonomyCategory_parent_fkey")
-  children   ReferenceTaxonomyCategory[]   @relation("ReferenceTaxonomyCategoryTree")
+  parent     ReferenceTaxonomyCategory?  @relation("ReferenceTaxonomyCategoryTree", fields: [generationId, parentId], references: [generationId, categoryId], onDelete: NoAction, onUpdate: Restrict, map: "ReferenceTaxonomyCategory_parent_fkey")
+  children   ReferenceTaxonomyCategory[] @relation("ReferenceTaxonomyCategoryTree")
 
   @@id([generationId, categoryId], map: "ReferenceTaxonomyCategory_pkey")
   @@index([generationId, parentId], map: "ReferenceTaxonomyCategory_generation_parent_idx")
