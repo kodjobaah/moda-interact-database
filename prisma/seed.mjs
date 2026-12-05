@@ -186,8 +186,8 @@ async function main() {
     {
       key: "checkout_recovery",
       displayName: "Checkout Recovery",
-      activationMode: "ALWAYS_ENABLED",
-      systemRequired: true,
+      activationMode: "MERCHANT_OPT_IN",
+      systemRequired: false,
       active: true,
     },
     {
