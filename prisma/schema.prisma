@@ -3417,6 +3417,7 @@ model MerchantSupportMessage {
 
   availableAt                    DateTime?
   readAt                         DateTime?
+  archivedAt                     DateTime?
   respondsThroughMerchantVersion Int?
   createdAt                      DateTime  @default(now())
   updatedAt                      DateTime  @updatedAt
