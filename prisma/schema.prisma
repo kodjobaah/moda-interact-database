@@ -2499,9 +2499,10 @@ model Shop {
   operationalIncidents               OperationalIncident[]
 
   // Commerce domain
-  customers               Customer[]
-  recoveries              CheckoutRecovery[]
-  standaloneConversations Conversation[]     @relation("StandaloneConversationShop")
+  shopifyCustomerDataRequests ShopifyCustomerDataRequest[]
+  customers                   Customer[]
+  recoveries                  CheckoutRecovery[]
+  standaloneConversations     Conversation[]               @relation("StandaloneConversationShop")
 
   createdAt            DateTime              @default(now())
   updatedAt            DateTime              @updatedAt
@@ -2533,6 +2534,22 @@ model WooCommerceInstallation {
   @@unique([id, shopId], map: "WooCommerceInstallation_id_shopId_key")
   @@index([status, shopId], map: "WooCommerceInstallation_status_shopId_idx")
   @@schema("woocommerce")
+}
+
+model ShopifyCustomerDataRequest {
+  shopId            String
+  shop              Shop      @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  requestId         String
+  shopifyCustomerId String?
+  customerEmail     String?
+  orderIds          String[]
+  receivedAt        DateTime  @default(now()) @db.Timestamptz(3)
+  exportedAt        DateTime? @db.Timestamptz(3)
+  fulfilledAt       DateTime? @db.Timestamptz(3)
+
+  @@id([shopId, requestId])
+  @@index([fulfilledAt, receivedAt])
+  @@schema("commerce")
 }
 
 // Append-only Woo Moda-checkbox consent facts; CustomerPhone is the sole
