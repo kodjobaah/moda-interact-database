@@ -2537,15 +2537,16 @@ model WooCommerceInstallation {
 }
 
 model ShopifyCustomerDataRequest {
-  shopId            String
-  shop              Shop      @relation(fields: [shopId], references: [id], onDelete: Cascade)
-  requestId         String
-  shopifyCustomerId String?
-  customerEmail     String?
-  orderIds          String[]
-  receivedAt        DateTime  @default(now()) @db.Timestamptz(3)
-  exportedAt        DateTime? @db.Timestamptz(3)
-  fulfilledAt       DateTime? @db.Timestamptz(3)
+  shopId                    String
+  shop                      Shop      @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  requestId                 String
+  shopifyCustomerId         String?
+  customerEmail             String?
+  orderIds                  String[]
+  receivedAt                DateTime  @default(now()) @db.Timestamptz(3)
+  exportedAt                DateTime? @db.Timestamptz(3)
+  fulfilledAt               DateTime? @db.Timestamptz(3)
+  downloadedByShopifyUserId String?
 
   @@id([shopId, requestId])
   @@index([fulfilledAt, receivedAt])
