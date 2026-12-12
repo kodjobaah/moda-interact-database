@@ -7,9 +7,13 @@ SELECT r.id, r."installationGeneration", r."removalAttemptId",
        r."shopifyShopId", s.id AS "scopeShopId"
 FROM commerce."ShopRemoval" r
 JOIN commerce."Shop" s ON s.id = r."activeShopId"
-WHERE r.id = current_setting('moda.shop_history_removal_id', true)
-  AND r."installationGeneration"::text = current_setting('moda.shop_history_generation', true)
-  AND r."removalAttemptId" = current_setting('moda.shop_history_attempt_id', true)
+JOIN commerce."ShopRemovalCleanupStep" command
+  ON command."shopRemovalId" = r.id
+ AND command."installationGeneration" = r."installationGeneration"
+ AND command.locator ->> 'attemptId' = r."removalAttemptId"
+WHERE command.id = 'shop-removal-history:' || pg_backend_pid() || ':' || pg_current_xact_id_if_assigned()::text
+  AND command."stepKey" = 'immutable-history-command'
+  AND command."completedAt" IS NULL
   AND r.status = 'REMOVING'
   AND r."redactReceivedAt" IS NOT NULL
   AND r."removalDueAt" <= clock_timestamp()
@@ -110,30 +114,49 @@ INSTEAD OF DELETE ON commerce.shop_removal_history_command
 FOR EACH ROW EXECUTE FUNCTION commerce.execute_shop_removal_history_command();
 
 -- No dynamic SQL, domain input, tenant ID, or definer privilege is exposed.
--- Function-local settings cannot leak a claim to the caller after execution.
+-- A command record is visible to this backend and transaction, and removed
+-- before returning. Rollback discards it if the deletion fails.
 CREATE FUNCTION commerce.purge_shop_immutable_history(
   removal_id text, installation_generation integer, attempt_id text
 )
 RETURNS boolean LANGUAGE plpgsql
 SET search_path = pg_catalog
-SET moda.shop_history_removal_id = ''
-SET moda.shop_history_generation = ''
-SET moda.shop_history_attempt_id = ''
 AS $$
 DECLARE
   affected integer;
+  shopify_shop_id text;
+  command_id text;
 BEGIN
   IF removal_id IS NULL OR installation_generation IS NULL OR attempt_id IS NULL THEN
     RAISE EXCEPTION 'Shop removal history requires a claim' USING ERRCODE = '23514';
   END IF;
-  PERFORM set_config('moda.shop_history_removal_id', removal_id, true);
-  PERFORM set_config('moda.shop_history_generation', installation_generation::text, true);
-  PERFORM set_config('moda.shop_history_attempt_id', attempt_id, true);
+
+  SELECT r."shopifyShopId" INTO shopify_shop_id
+  FROM commerce."ShopRemoval" r WHERE r.id = removal_id;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Shop removal history requires a current authenticated claim' USING ERRCODE = '23514';
+  END IF;
+  -- Match the Background claim lock order before inserting the FK-backed command.
+  PERFORM pg_advisory_xact_lock(hashtextextended('shopify-shop-removal:' || shopify_shop_id, 0));
+  command_id := 'shop-removal-history:' || pg_backend_pid() || ':' || pg_current_xact_id()::text;
+  INSERT INTO commerce."ShopRemovalCleanupStep" (id, "shopRemovalId", "installationGeneration", "stepKey", locator)
+  SELECT command_id, r.id, r."installationGeneration", 'immutable-history-command',
+         jsonb_build_object('attemptId', attempt_id)
+  FROM commerce."ShopRemoval" r
+  WHERE r.id = removal_id
+    AND r."shopifyShopId" = shopify_shop_id
+    AND r."installationGeneration" = installation_generation
+    AND r."removalAttemptId" = attempt_id;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Shop removal history requires a current authenticated claim' USING ERRCODE = '23514';
+  END IF;
+
   DELETE FROM commerce.shop_removal_history_command;
   GET DIAGNOSTICS affected = ROW_COUNT;
   IF affected <> 1 THEN
     RAISE EXCEPTION 'Shop removal history requires a current authenticated claim' USING ERRCODE = '23514';
   END IF;
+  DELETE FROM commerce."ShopRemovalCleanupStep" WHERE id = command_id;
   RETURN true;
 END;
 $$;

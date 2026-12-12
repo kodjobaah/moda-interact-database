@@ -22,6 +22,7 @@ const migration = readFileSync(new URL(`${target}/migration.sql`, migrations), "
 assert.doesNotMatch(migration, /DISABLE\s+TRIGGER|session_replication_role|SECURITY\s+DEFINER/i);
 assert.match(migration, /e\.type = 'REMOVAL_STARTED'/);
 assert.match(migration, /pg_trigger_depth\(\) = 2/);
+assert.doesNotMatch(migration, /\b(?:set_config|current_setting)\s*\(|\bSET\s+moda\./i);
 if (process.argv[2] === "--static") {
   console.log("PASS immutable history migration guard contract");
   process.exit(0);

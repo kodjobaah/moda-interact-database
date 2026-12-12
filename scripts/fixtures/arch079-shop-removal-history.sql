@@ -78,18 +78,20 @@ BEGIN
     IF SQLERRM <> 'Shop removal history requires a current authenticated claim' THEN RAISE; END IF;
   END;
 
-  PERFORM set_config('moda.shop_history_removal_id', 'arch079-removal-a', true);
-  PERFORM set_config('moda.shop_history_generation', '3', true);
-  PERFORM set_config('moda.shop_history_attempt_id', 'arch079-attempt', true);
+  INSERT INTO commerce."ShopRemovalCleanupStep" (id, "shopRemovalId", "installationGeneration", "stepKey", locator)
+  VALUES ('shop-removal-history:' || pg_backend_pid() || ':' || pg_current_xact_id()::text,
+          'arch079-removal-a', 3, 'immutable-history-command', '{"attemptId":"arch079-attempt"}');
+  IF NOT EXISTS (SELECT 1 FROM commerce.shop_removal_history_command WHERE id = 'arch079-removal-a') THEN
+    RAISE EXCEPTION 'The valid command fixture was not visible';
+  END IF;
   BEGIN
     DELETE FROM commerce."WhatsAppConsentEvidence" WHERE id = 'arch079-a-evidence';
-    RAISE EXCEPTION 'Direct deletion with session settings was allowed';
+    RAISE EXCEPTION 'Direct deletion with a command record was allowed';
   EXCEPTION WHEN check_violation THEN
     IF SQLERRM <> 'WhatsApp consent evidence is append-only' THEN RAISE; END IF;
   END;
-  PERFORM set_config('moda.shop_history_removal_id', '', true);
-  PERFORM set_config('moda.shop_history_generation', '', true);
-  PERFORM set_config('moda.shop_history_attempt_id', '', true);
+  DELETE FROM commerce."ShopRemovalCleanupStep"
+  WHERE id = 'shop-removal-history:' || pg_backend_pid() || ':' || pg_current_xact_id()::text;
 
   IF commerce.shop_removal_owns_audit(
      jsonb_populate_record(NULL::commerce."CommerceAuditEvent", '{"agentPromptId":"arch079-a-prompt"}'),
@@ -105,6 +107,12 @@ BEGIN
   IF commerce.purge_shop_immutable_history('arch079-removal-a', 3, 'arch079-attempt') IS DISTINCT FROM true
      OR commerce.purge_shop_immutable_history('arch079-removal-a', 3, 'arch079-attempt') IS DISTINCT FROM true THEN
     RAISE EXCEPTION 'The valid claim or its retry failed';
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM commerce."ShopRemovalCleanupStep"
+    WHERE "shopRemovalId" = 'arch079-removal-a' AND "stepKey" = 'immutable-history-command'
+  ) THEN
+    RAISE EXCEPTION 'The purge leaked its transaction command record';
   END IF;
   IF EXISTS (SELECT 1 FROM commerce."WhatsAppConsentEvidence" WHERE id = 'arch079-a-evidence')
      OR NOT EXISTS (SELECT 1 FROM commerce."WhatsAppConsentEvidence" WHERE id = 'arch079-b-evidence') THEN
