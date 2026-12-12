@@ -6,7 +6,8 @@ import { setTimeout as delay } from "node:timers/promises";
 
 const container = `moda-arch079-history-${randomUUID()}`;
 const database = "arch079_history_fixture";
-const target = "20261212130000_shop_removal_immutable_history";
+const history = "20261212130000_shop_removal_immutable_history";
+const target = "20261212140000_shop_removal_incident_history";
 const migrations = new URL("../prisma/migrations/", import.meta.url);
 const docker = (args, options = {}) =>
   execFileSync("docker", args, { encoding: "utf8", maxBuffer: 24 * 1024 ** 2, ...options });
@@ -18,8 +19,9 @@ const names = readdirSync(migrations, { withFileTypes: true })
   .map((entry) => entry.name)
   .sort();
 assert.equal(names.at(-1), target);
-const migration = readFileSync(new URL(`${target}/migration.sql`, migrations), "utf8");
-assert.doesNotMatch(migration, /DISABLE\s+TRIGGER|session_replication_role|SECURITY\s+DEFINER/i);
+const migration = readFileSync(new URL(`${history}/migration.sql`, migrations), "utf8");
+const incidents = readFileSync(new URL(`${target}/migration.sql`, migrations), "utf8");
+assert.doesNotMatch(migration + incidents, /DISABLE\s+TRIGGER|session_replication_role|SECURITY\s+DEFINER/i);
 assert.match(migration, /e\.type = 'REMOVAL_STARTED'/);
 assert.match(migration, /pg_trigger_depth\(\) = 2/);
 assert.doesNotMatch(migration, /\b(?:set_config|current_setting)\s*\(|\bSET\s+moda\./i);

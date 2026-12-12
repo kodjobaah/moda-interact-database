@@ -63,6 +63,18 @@ VALUES
   ('arch079-a-revision', 'arch079-a-prompt', 1, 'Disposable test prompt', now()),
   ('arch079-b-revision', 'arch079-b-prompt', 1, 'Disposable test prompt', now());
 
+INSERT INTO support."OperationalIncident" (
+  id, "incidentKey", "sourceService", environment, category, "reasonCode", "resourceKey",
+  "shopId", severity, "firstOccurredAt", "lastOccurredAt", "lastCorrelationId"
+) VALUES
+  ('arch079-a-incident', 'arch079-a-test', 'background', 'test', 'fixture', 'SYNTHETIC',
+    'resource-a', 'arch079-a', 'HIGH', now(), now(), 'test-a'),
+  ('arch079-b-incident', 'arch079-b-test', 'background', 'test', 'fixture', 'SYNTHETIC',
+    'resource-b', 'arch079-b', 'HIGH', now(), now(), 'test-b');
+INSERT INTO support."OperationalIncidentEvent" (id, "incidentId", "eventType")
+VALUES ('07900000-0000-4000-8000-000000000001', 'arch079-a-incident', 'OCCURRED'),
+       ('07900000-0000-4000-8000-000000000002', 'arch079-b-incident', 'OCCURRED');
+
 DO $$
 BEGIN
   BEGIN
@@ -121,6 +133,10 @@ BEGIN
   IF EXISTS (SELECT 1 FROM commerce."CommerceAgentPromptRevision" WHERE id = 'arch079-a-revision')
      OR NOT EXISTS (SELECT 1 FROM commerce."CommerceAgentPromptRevision" WHERE id = 'arch079-b-revision') THEN
     RAISE EXCEPTION 'Wrong prompt revision was removed';
+  END IF;
+  IF EXISTS (SELECT 1 FROM support."OperationalIncidentEvent" WHERE "incidentId" = 'arch079-a-incident')
+     OR NOT EXISTS (SELECT 1 FROM support."OperationalIncidentEvent" WHERE "incidentId" = 'arch079-b-incident') THEN
+    RAISE EXCEPTION 'Wrong incident history was removed';
   END IF;
   IF NOT EXISTS (SELECT 1 FROM commerce."ShopRemovalEvent" WHERE id = 'arch079-event')
      OR NOT EXISTS (SELECT 1 FROM commerce."Shop" WHERE id = 'arch079-a') THEN
