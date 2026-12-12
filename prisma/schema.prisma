@@ -218,6 +218,103 @@ model ShopBrand {
   @@schema("commerce")
 }
 
+enum ShopRemovalStatus {
+  INSTALLED
+  UNINSTALLED
+  PENDING_REMOVAL
+  REMOVING
+  REMOVED
+
+  @@schema("commerce")
+}
+
+enum ShopRemovalEventType {
+  UNINSTALLED
+  REDACT_RECEIVED
+  REDACT_IGNORED
+  REINSTALLED
+  REMOVAL_CANCELLED
+  REMOVAL_STARTED
+  REMOVAL_FAILED
+  REMOVAL_COMPLETED
+  LIFETIME_CREDITS_ASSIGNED
+
+  @@schema("commerce")
+}
+
+model ShopRemoval {
+  id                       String            @id @default(cuid())
+  shopifyShopId            String            @unique
+  shopDomain               String
+  activeShopId             String?           @unique
+  status                   ShopRemovalStatus @default(INSTALLED)
+  installationGeneration   Int               @default(1)
+  uninstallCount           Int               @default(0)
+  remainingLifetimeCredits Int?
+  uninstalledAt            DateTime?         @db.Timestamptz(3)
+  redactReceivedAt         DateTime?         @db.Timestamptz(3)
+  removalDueAt             DateTime?         @db.Timestamptz(3)
+  removalDeadlineAt        DateTime?         @db.Timestamptz(3)
+  lastRemovalCompletedAt   DateTime?         @db.Timestamptz(3)
+  removalAttemptId         String?
+  removalLeaseExpiresAt    DateTime?         @db.Timestamptz(3)
+  nextRemovalAttemptAt     DateTime?         @db.Timestamptz(3)
+  createdAt                DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt                DateTime          @updatedAt @db.Timestamptz(3)
+
+  events       ShopRemovalEvent[]
+  cleanupSteps ShopRemovalCleanupStep[]
+
+  @@index([shopDomain])
+  @@index([status, removalDueAt])
+  @@index([status, removalDeadlineAt])
+  @@schema("commerce")
+}
+
+model ShopRemovalEvent {
+  id                      String               @id @default(cuid())
+  shopRemovalId           String
+  shopRemoval             ShopRemoval          @relation(fields: [shopRemovalId], references: [id], onDelete: Restrict)
+  type                    ShopRemovalEventType
+  installationGeneration  Int
+  deduplicationKey        String
+  occurredAt              DateTime             @db.Timestamptz(3)
+  recordedAt              DateTime             @default(now()) @db.Timestamptz(3)
+  shopifyEventId          String?
+  removalAttemptId        String?
+  failureCode             String?
+  previousLifetimeCredits Int?
+  configuredAllowance     Int?
+  assignedLifetimeCredits Int?
+
+  @@unique([shopRemovalId, deduplicationKey])
+  @@index([shopRemovalId, installationGeneration, occurredAt], map: "ShopRemovalEvent_generation_time_idx")
+  @@schema("commerce")
+}
+
+model ShopRemovalCleanupStep {
+  id                     String      @id @default(cuid())
+  shopRemovalId          String
+  shopRemoval            ShopRemoval @relation(fields: [shopRemovalId], references: [id], onDelete: Restrict)
+  installationGeneration Int
+  stepKey                String
+  locator                Json        @db.JsonB
+  completedAt            DateTime?   @db.Timestamptz(3)
+  createdAt              DateTime    @default(now()) @db.Timestamptz(3)
+
+  @@unique([shopRemovalId, installationGeneration, stepKey], map: "ShopRemovalCleanupStep_generation_step_key")
+  @@schema("commerce")
+}
+
+model ShopRemovalPolicy {
+  id                       String   @id @default("default")
+  removalDelaySeconds      Int      @default(2505600)
+  schedulerIntervalMinutes Int      @default(60)
+  updatedAt                DateTime @updatedAt @db.Timestamptz(3)
+
+  @@schema("commerce")
+}
+
 model Customer {
   id String @id @default(cuid())
 
