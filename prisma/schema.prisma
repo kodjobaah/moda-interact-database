@@ -315,6 +315,74 @@ model ShopRemovalPolicy {
   @@schema("commerce")
 }
 
+enum CustomerErasureSource {
+  SHOPIFY
+  WOOCOMMERCE
+
+  @@schema("commerce")
+}
+
+enum CustomerErasureStatus {
+  PENDING
+  RUNNING
+  NEEDS_REVIEW
+
+  @@schema("commerce")
+}
+
+model CustomerErasure {
+  id              String                @id @default(cuid())
+  shopId          String
+  source          CustomerErasureSource
+  installationId  String?
+  requestedAt     DateTime              @db.Timestamptz(3)
+  eventId         String
+  status          CustomerErasureStatus @default(PENDING)
+  selectors       Json
+  receivedAt      DateTime              @default(now()) @db.Timestamptz(3)
+  deadlineAt      DateTime              @db.Timestamptz(3)
+  nextAttemptAt   DateTime              @default(now()) @db.Timestamptz(3)
+  attemptCount    Int                   @default(0)
+  leaseToken      String?               @db.Uuid
+  leaseExpiresAt  DateTime?             @db.Timestamptz(3)
+  lastFailureCode String?
+  steps           CustomerErasureStep[]
+
+  @@unique([shopId, source, eventId])
+  @@index([shopId, status])
+  @@index([status, nextAttemptAt])
+  @@index([deadlineAt])
+  @@schema("commerce")
+}
+
+model CustomerErasureStep {
+  erasureId  String
+  erasure    CustomerErasure @relation(fields: [erasureId], references: [id], onDelete: Cascade)
+  name       String
+  checkpoint Json?
+  doneAt     DateTime?       @db.Timestamptz(3)
+
+  @@id([erasureId, name])
+  @@schema("commerce")
+}
+
+model CheckoutRecoveryAdmission {
+  id             String                @id @db.Uuid
+  shopId         String
+  source         CustomerErasureSource
+  installationId String?
+  checkoutToken  String?
+  cartToken      String?
+  issuedAt       DateTime              @default(now()) @db.Timestamptz(3)
+  expiresAt      DateTime              @db.Timestamptz(3)
+  consumedAt     DateTime?             @db.Timestamptz(3)
+
+  @@index([shopId, source, installationId, checkoutToken], map: "CheckoutRecoveryAdmission_checkout_scope_idx")
+  @@index([shopId, source, installationId, cartToken], map: "CheckoutRecoveryAdmission_cart_scope_idx")
+  @@index([expiresAt])
+  @@schema("commerce")
+}
+
 model Customer {
   id String @id @default(cuid())
 
@@ -459,6 +527,8 @@ model CheckoutRecovery {
 
   status     CheckoutRecoveryStatus @default(DETECTED)
   generation Int                    @default(1)
+
+  recoveryAdmissionId String? @db.Uuid
 
   currency           String?
   totalPrice         Decimal?
