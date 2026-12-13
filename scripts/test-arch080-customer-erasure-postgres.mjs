@@ -80,7 +80,9 @@ try {
     const results = await Promise.all(Array.from({ length: 2 }, () =>
       promisify(execFile)("docker", [...psqlArgs(database), "-c", compete], { encoding: "utf8" })));
     assert.deepEqual(results.map(({ stdout }) => stdout.trim()).sort(), ["f", "t"]);
-    console.log(`PASS ${database} erasure schema, scopes, leases and concurrent admission`);
+    apply(database, "20261213010000_customer_erasure_consent_purge");
+    psql(database, readFileSync(new URL("./fixtures/arch080-customer-erasure-consent-purge.sql", import.meta.url), "utf8"));
+    console.log(`PASS ${database} erasure schema, scopes, leases, concurrent admission and scoped consent purge`);
   }
 } finally {
   docker(["rm", "-f", container]);
