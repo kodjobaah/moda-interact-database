@@ -1076,6 +1076,7 @@ model ConversationMessage {
   merchantSendCommand           MerchantConversationSendCommand?
   moderationAssessments         ConversationModerationAssessment[]
   deliveryParts                 ConversationDeliveryPart[]
+  merchantTranslationPreviews    MerchantMessageTranslationPreview[]
 
   sentAt              DateTime?
   deliveredAt         DateTime?
@@ -3579,6 +3580,7 @@ model MerchantSupportThread {
 }
 
 model MerchantSupportMessage {
+  translationPreviews MerchantMessageTranslationPreview[]
   id String @id @default(cuid())
 
   threadId String
@@ -3761,6 +3763,21 @@ model MerchantMessageTranslation {
 
   @@unique([messageId, targetLanguageTag])
   @@index([status, currentBatchId, nextAttemptAt, createdAt])
+  @@schema("support")
+}
+
+model MerchantMessageTranslationPreview {
+  id                    String                  @id @db.VarChar(64)
+  conversationMessageId String?
+  conversationMessage   ConversationMessage?    @relation(fields: [conversationMessageId], references: [id], onDelete: Cascade, map: "MessageTranslationPreview_conversation_fkey")
+  supportMessageId      String?
+  supportMessage        MerchantSupportMessage? @relation(fields: [supportMessageId], references: [id], onDelete: Cascade, map: "MessageTranslationPreview_support_fkey")
+  targetLanguageTag     String                  @db.VarChar(8)
+  sourceDigest          String                  @db.VarChar(64)
+  translatedBody        String                  @db.Text
+
+  @@index([conversationMessageId], map: "MessageTranslationPreview_conversation_idx")
+  @@index([supportMessageId], map: "MessageTranslationPreview_support_idx")
   @@schema("support")
 }
 
