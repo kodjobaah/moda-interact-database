@@ -514,6 +514,10 @@ model CheckoutRecoveryStatusHistory {
 }
 
 model CheckoutRecovery {
+  manualApprovalRequestedAt DateTime?
+  manualApprovalGrantedAt   DateTime?
+  manualApprovalQueuedAt    DateTime?
+
   id String @id @default(cuid())
 
   shopId String
@@ -2599,6 +2603,7 @@ enum WhatsAppConsentEvidenceDecision {
 }
 
 model Shop {
+  manualRecoveryApproval Boolean @default(false)
   conversationAllowanceBlocks     ConversationAllowanceBlock[]
   recoverySenderRoutes            RecoverySenderRoute[]
   commerceProductContexts         CommerceConversationProductContext[]
