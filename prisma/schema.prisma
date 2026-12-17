@@ -514,6 +514,7 @@ model CheckoutRecoveryStatusHistory {
 }
 
 model CheckoutRecovery {
+  adminRepair AdminRecoveryRepair?
   manualApprovalRequestedAt DateTime?
   manualApprovalGrantedAt   DateTime?
   manualApprovalQueuedAt    DateTime?
@@ -1494,6 +1495,8 @@ enum BillingAuditAction {
   BILLING_EVENT_RETRY
   BILLING_CORRECTION_CREATED
   RECOVERY_CREDIT_REFUND
+  RECOVERY_REPAIR_REQUESTED
+  RECOVERY_REPAIR_OUTCOME
   UPGRADE_ECONOMICS_EVALUATED
 
   @@schema("billing")
@@ -2517,6 +2520,26 @@ model MerchantPromotionSelection {
   version                  Int                    @default(0)
 
   @@unique([promotionalCreditGrantId, shopId])
+  @@schema("billing")
+}
+
+model AdminRecoveryRepair {
+  recoveryId        String           @id
+  recovery          CheckoutRecovery @relation(fields: [recoveryId], references: [id], onDelete: Cascade)
+  shopId            String
+  attemptId         String
+  outboundMessageId String
+  reservationId     String
+  platformAdminId   String
+  reason            String           @db.VarChar(1000)
+  state             String           @default("REQUESTED")
+  requestedAt       DateTime         @default(now())
+  repairedAt        DateTime?
+  queuedAt          DateTime?
+  finishedAt        DateTime?
+  checkedAt         DateTime?
+
+  @@index([state, requestedAt])
   @@schema("billing")
 }
 
