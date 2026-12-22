@@ -2246,6 +2246,15 @@ model ConversationAllowanceBlock {
   @@schema("billing")
 }
 
+model PlatformLifetimeCreditDay {
+  day               DateTime           @id @db.Date
+  reservedQuantity  Int                @default(0)
+  committedQuantity Int                @default(0)
+  reservations      UsageReservation[]
+
+  @@schema("billing")
+}
+
 model UsageReservation {
   fundingReplacements         DeferredRecoveryFundingReplacement[]
   conversationAllowanceBlocks ConversationAllowanceBlock[]
@@ -2273,6 +2282,9 @@ model UsageReservation {
   expiresAt           DateTime?
   marketingDeferredAt DateTime?                      @db.Timestamptz(3)
 
+  lifetimeCreditDay  DateTime?                  @db.Date
+  lifetimeDailyUsage PlatformLifetimeCreditDay? @relation(fields: [lifetimeCreditDay], references: [day], onDelete: Restrict)
+
   committedUsageEventId String?     @unique
   committedUsageEvent   UsageEvent? @relation("CommittedReservation", fields: [committedUsageEventId], references: [id], onDelete: SetNull)
 
@@ -2291,6 +2303,7 @@ model UsageReservation {
   @@index([purchasedCreditPurchaseId, status])
   @@index([promotionalCreditGrantId, status])
   @@index([billingPeriodEntitlementCounterId])
+  @@index([lifetimeCreditDay])
   @@schema("billing")
 }
 
@@ -2323,6 +2336,7 @@ model PlatformBillingPolicy {
   globalPauseNewRecoveries         Boolean @default(false)
   globalPauseAutomatedWhatsapp     Boolean @default(false)
   lifetimeFreeRecoveryAllowance    Int     @default(5)
+  dailyLifetimeFreeRecoveryLimit   Int?
   minimumUpgradePremiumBps         Int     @default(2000)
   absoluteOutboundHardLimit        Int
   defaultWarningPercent            Int
