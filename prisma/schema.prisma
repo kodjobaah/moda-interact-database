@@ -1571,6 +1571,7 @@ enum MerchantPricingTranslationRunStatus {
 enum MerchantPricingTranslationEntityKind {
   PLAN
   HIGHLIGHT
+  PROMOTION
 
   @@schema("billing")
 }
@@ -1699,7 +1700,8 @@ model MerchantPricingPlanHighlightTranslation {
 
 model MerchantPricingTranslationRun {
   id                              String                              @id @default(cuid()) @db.Text
-  shopifyPlanHandle               String                              @db.Text
+  shopifyPlanHandle               String?                             @db.Text
+  promotionCampaignId             String?                             @db.Text
   environment                     CommerceEnvironment
   translationModelConfigurationId String                              @db.Text
   provider                        String                              @db.VarChar(64)
@@ -1724,8 +1726,10 @@ model MerchantPricingTranslationRun {
   requestedBy      PlatformAdmin                         @relation("MerchantPricingTranslationRunRequester", fields: [requestedByAdminId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   items            MerchantPricingTranslationItem[]
   batches          MerchantPricingTranslationBatch[]
+  promotionCampaign PromotionCampaign? @relation(fields: [promotionCampaignId], references: [id], onDelete: Cascade)
   currentForPlan   MerchantPricingPlan?                  @relation("MerchantPricingPlanCurrentTranslationRun")
 
+  @@index([promotionCampaignId, requestedAt], map: "MerchantPricingTranslationRun_campaign_requested_idx")
   @@index([shopifyPlanHandle, status, requestedAt], map: "MerchantPricingTranslationRun_handle_status_requested_idx")
   @@index([status, requestedAt], map: "MerchantPricingTranslationRun_status_requested_idx")
   @@index([translationModelConfigurationId, requestedAt], map: "MerchantPricingTranslationRun_model_requested_idx")
@@ -2422,12 +2426,20 @@ enum PromotionCampaignEventType {
   @@schema("billing")
 }
 
+enum PromotionEligibilityType {
+  STANDARD
+  FIRST_PAID_BILLING_CYCLE
+
+  @@schema("billing")
+}
+
 model PromotionCampaign {
   id                  String               @id @default(cuid())
   name                String
   merchantDescription String?              @db.Text
   scope               PromotionTargetScope
   quantity            Int
+  eligibilityType     PromotionEligibilityType @default(STANDARD)
 
   targetPlanId String?
   targetPlan   BillingPlan? @relation("PromotionCampaignTargetPlan", fields: [targetPlanId], references: [id], onDelete: Restrict)
@@ -2448,6 +2460,7 @@ model PromotionCampaign {
   events                  PromotionCampaignEvent[]
   promotionalCreditGrants PromotionalCreditGrant[]
   translations            PromotionCampaignTranslation[]
+  translationRuns        MerchantPricingTranslationRun[]
 
   @@index([status, startsAt, expiresAt])
   @@index([targetPlanId, status, startsAt, expiresAt])
@@ -2501,6 +2514,8 @@ model PromotionalCreditGrant {
 
   campaignId        String
   campaign          PromotionCampaign @relation(fields: [campaignId], references: [id], onDelete: Restrict)
+  billingPeriodId   String?           @unique
+  billingPeriod     BillingPeriod?   @relation(fields: [billingPeriodId, shopId], references: [id, shopId], onDelete: Restrict)
   quantity          Int
   reservedQuantity  Int               @default(0)
   committedQuantity Int               @default(0)
@@ -2589,6 +2604,7 @@ model BillingPeriod {
   currentForSubscriptions        Subscription[]                    @relation("CurrentSubscriptionBillingPeriod")
   planId                         String?
   plan                           BillingPlan?                      @relation("BillingPeriodPlan", fields: [planId], references: [id], onDelete: SetNull)
+  openingPlanId                  String?
   shopifyPlanHandleSnapshot      String?
   planNameSnapshot               String?
   planKindSnapshot               BillingPlanKind?
@@ -2604,6 +2620,9 @@ model BillingPeriod {
   createdAt                      DateTime                          @default(now())
   updatedAt                      DateTime                          @updatedAt
 
+  promotionalCreditGrants        PromotionalCreditGrant[]
+
+  @@unique([id, shopId])
   @@unique([shopId, periodStart, periodEnd])
   @@index([shopId, periodStart, periodEnd])
   @@index([subscriptionId, periodStart, periodEnd])
