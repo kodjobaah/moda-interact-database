@@ -46,8 +46,6 @@ model ShopSettings {
   recoveryDelayMinutes            Int               @default(30)
   aiResponseDelayMinutes          Int               @default(0)
   recoveryOfferMode               RecoveryOfferMode @default(NONE)
-  fixedShopifyDiscountId          String?
-  fixedShopifyDiscount            ShopifyDiscount?  @relation("ShopSettingsFixedDiscount", fields: [fixedShopifyDiscountId], references: [id], onDelete: SetNull)
   followUpEnabled                 Boolean           @default(false)
   followUpDelayMinutes            Int?
   notifyOnInitialRecoveryOutreach Boolean           @default(false)
@@ -134,7 +132,6 @@ model ShopifyDiscount {
   updatedAt              DateTime              @updatedAt
 
   catalogue                  ShopifyDiscountCatalogue     @relation("ShopifyDiscountCatalogue", fields: [shopId], references: [shopId], onDelete: Cascade, map: "ShopifyDiscount_catalogue_fkey")
-  settingsUsingFixed         ShopSettings[]               @relation("ShopSettingsFixedDiscount")
   policyOverridesUsingFixed  ShopRecoveryPolicyOverride[] @relation("PolicyOverrideFixedDiscount")
   outreachAttemptsUsingFixed RecoveryOutreachAttempt[]    @relation("OutreachAttemptFixedDiscount")
 
@@ -153,8 +150,8 @@ model ShopRecoveryPolicyOverride {
 
   recoveryDelayMinutes     Int
   recoveryOfferMode        RecoveryOfferMode
-  fixedShopifyDiscountId   String?
-  fixedShopifyDiscount     ShopifyDiscount?  @relation("PolicyOverrideFixedDiscount", fields: [fixedShopifyDiscountId], references: [id], onDelete: SetNull)
+  fixedDiscountId   String?
+  fixedDiscount     ShopifyDiscount?  @relation("PolicyOverrideFixedDiscount", fields: [fixedDiscountId], references: [id], onDelete: SetNull)
   followUpEnabled          Boolean
   followUpDelayMinutes     Int?
   reason                   String            @db.VarChar(1000)
@@ -612,8 +609,8 @@ model RecoveryOutreachAttempt {
   claimedAt          DateTime?                  @db.Timestamptz(3)
 
   configuredOfferMode    RecoveryOfferMode
-  fixedShopifyDiscountId String?
-  fixedShopifyDiscount   ShopifyDiscount?  @relation("OutreachAttemptFixedDiscount", fields: [fixedShopifyDiscountId], references: [id], onDelete: SetNull)
+  fixedDiscountId String?
+  fixedDiscount   ShopifyDiscount?  @relation("OutreachAttemptFixedDiscount", fields: [fixedDiscountId], references: [id], onDelete: SetNull)
   offerSnapshot          Json?
 
   outboundMessageId String?              @unique

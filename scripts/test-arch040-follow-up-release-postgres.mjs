@@ -111,6 +111,75 @@ function humanMessage(id, conversation, key = null) {
         "providerDispatchControlRevision"=1 WHERE "id"=${quote(id)};`);
   }
 }
+const discountMigration = "20261224200000_retire_fixed_shopify_discount";
+
+function seedLegacyFixedDiscounts() {
+  sql(`
+    INSERT INTO commerce."Shop" ("id","domain","updatedAt") VALUES
+      ('fixed-legacy','legacy-fixed.example.invalid',now()),
+      ('fixed-multiple','multiple-fixed.example.invalid',now());
+    INSERT INTO shopify."ShopifyDiscountCatalogue" ("id","shopId","updatedAt") VALUES
+      ('legacy-catalogue','fixed-legacy',now()), ('multiple-catalogue','fixed-multiple',now());
+    INSERT INTO shopify."ShopifyDiscount"
+      ("id","shopId","shopifyDiscountNodeId","providerType","method","providerStatus","title",
+       "providerSnapshot","isAvailable","lastSeenSyncGeneration","lastSyncedAt","updatedAt")
+    SELECT id, shop, 'gid://shopify/Discount/' || id, 'DiscountCodeBasic','CODE','ACTIVE',id,
+           '{}'::jsonb, selected, 1, now(), now()
+    FROM (VALUES ('legacy-only','fixed-legacy',false),
+                 ('old-anchor','fixed-multiple',false),
+                 ('selected-a','fixed-multiple',true),
+                 ('selected-b','fixed-multiple',true)) AS coupons(id,shop,selected);
+    INSERT INTO shopify."ShopSettings"
+      ("id","shopId","recoveryOfferMode","fixedShopifyDiscountId","updatedAt") VALUES
+      ('legacy-settings','fixed-legacy','FIXED','legacy-only',now()),
+      ('multiple-settings','fixed-multiple','FIXED','old-anchor',now());
+    INSERT INTO public."PlatformAdmin" ("id","email","role","updatedAt")
+      VALUES ('fixed-admin','fixed-admin@example.invalid','SUPER_ADMIN',now());
+    INSERT INTO shopify."ShopRecoveryPolicyOverride"
+      ("id","shopId","recoveryDelayMinutes","recoveryOfferMode","fixedShopifyDiscountId",
+       "followUpEnabled","reason","updatedByPlatformAdminId","updatedAt")
+      VALUES ('fixed-override','fixed-legacy',30,'FIXED','legacy-only',false,'fixture','fixed-admin',now());
+    INSERT INTO commerce."CheckoutRecovery"
+      ("id","shopId","checkoutToken","lastExternalActivityAt","updatedAt")
+      VALUES ('fixed-recovery','fixed-legacy','fixed-checkout',now(),now());
+    INSERT INTO ${attemptTable}
+      ("id","checkoutRecoveryId","sequence","trigger","recipient","configuredOfferMode",
+       "fixedShopifyDiscountId","offerSnapshot","updatedAt")
+      VALUES ('historical-fixed-attempt','fixed-recovery',1,'INITIAL','447700900001',
+              'FIXED','legacy-only','{"id":"legacy-only"}',now());
+  `);
+}
+
+function assertFixedDiscountUpgrade() {
+  assert.equal(
+    scalar(`SELECT string_agg("id", ',' ORDER BY "id")
+      FROM shopify."ShopifyDiscount" WHERE "shopId" IN ('fixed-legacy','fixed-multiple')
+        AND "isAvailable"`),
+    "legacy-only,selected-a,selected-b",
+  );
+  assert.equal(
+    scalar(`SELECT "fixedDiscountId" FROM shopify."ShopRecoveryPolicyOverride"
+      WHERE "id"='fixed-override'`),
+    "legacy-only",
+  );
+  assert.equal(
+    scalar(`SELECT "fixedDiscountId" || '/' || ("offerSnapshot"->>'id') FROM ${attemptTable}
+      WHERE "id"='historical-fixed-attempt'`),
+    "legacy-only/legacy-only",
+  );
+  assert.equal(
+    scalar(`SELECT count(*) FROM information_schema.columns
+      WHERE table_schema IN ('shopify','commerce') AND column_name='fixedShopifyDiscountId'`),
+    "0",
+  );
+  sql(`INSERT INTO ${attemptTable}
+    ("id","checkoutRecoveryId","sequence","trigger","recipient","configuredOfferMode","updatedAt")
+    VALUES ('fixed-without-coupon','fixed-recovery',2,'NO_RESPONSE_FOLLOW_UP','447700900001','FIXED',now());`);
+  sql(
+    `UPDATE ${attemptTable} SET "updatedAt"=now() WHERE "id"='historical-fixed-attempt';`,
+  );
+}
+
 async function main() {
   docker([
     "run",
@@ -155,9 +224,15 @@ async function main() {
   assert.ok(
     migrations.includes("20261019133000_arch040_follow_up_reservation_release"),
   );
-  for (const name of migrations)
+  assert.ok(migrations.includes(discountMigration));
+  for (const name of migrations) {
+    if (name === discountMigration) seedLegacyFixedDiscounts();
     sql(readFileSync(new URL(`${name}/migration.sql`, root), "utf8"));
-  console.log(`PASS fresh migration chain (${migrations.length} migrations)`);
+  }
+  assertFixedDiscountUpgrade();
+  console.log(
+    `PASS migration chain and fixed discount upgrade (${migrations.length} migrations)`,
+  );
 
   sql(`INSERT INTO "commerce"."Shop" ("id","domain","updatedAt") VALUES
     ('s1','arch040-release-shop-one.example',now()),
