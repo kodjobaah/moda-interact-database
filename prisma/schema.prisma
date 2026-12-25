@@ -537,6 +537,7 @@ model CheckoutRecovery {
   checkoutUrl        String?
   lineItems          Json?
   wooRestoreSnapshot Json?
+  checkoutContactSnapshot Json?
 
   detectedAt             DateTime  @default(now())
   lastExternalActivityAt DateTime
