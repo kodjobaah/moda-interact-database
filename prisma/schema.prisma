@@ -880,6 +880,7 @@ model Conversation {
   pendingAiDelayMinutes    Int?
   processingInboundVersion Int?
   processingStartedAt      DateTime?
+  processingLeaseExpiresAt DateTime?
 
   summary String?
 
