@@ -3606,6 +3606,7 @@ model OperationalIncidentEvent {
   actorPlatformAdmin   PlatformAdmin?      @relation(fields: [actorPlatformAdminId], references: [id], onDelete: Restrict)
   correlationId        String?             @db.VarChar(128)
   errorMessage         String?             @db.VarChar(512)
+  providerResponse     Json?
   occurredAt           DateTime            @default(now()) @db.Timestamptz(3)
 
   @@index([incidentId, occurredAt])
